@@ -363,7 +363,7 @@ export function vault(ctx, el, cfg, key, lock) {
     button: openBtn,
     msg: main.querySelector('.msg'),
     card,
-    wrong: cycle(['Nope. Arman would be disappointed 🛵', 'Wrong code. The vault judges you.', 'Think harder… you rode it enough times.']),
+    wrong: cycle(['Bhai bhul gaya kya?', 'Jaldi bhul jata hai chezzen', 'Hint:-pachi te']),
     onOpen: (entries, instant) => open(entries, instant),
   });
   const currentAnswer = () => (lock.input === 'dial' ? digitEls.map((s) => s.textContent).join('') : textForm.querySelector('input').value);
