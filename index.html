@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" class="locked">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Happy Birthday Sadhan 🎂</title>
+  <meta name="description" content="A little something for Sadhan.">
+  <meta name="theme-color" content="#05030f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <canvas id="confetti"></canvas>
+  <div id="fade"></div>
+  <div id="warp"></div>
+  <div id="progress"></div>
+  <button id="music" class="hidden off" type="button" aria-label="Music on or off">♫</button>
+
+  <main id="story"></main>
+
+  <div id="intro">
+    <div class="intro-inner">
+      <div class="gift">🎁</div>
+      <p class="eyebrow">A little something for</p>
+      <h1>Sadhan</h1>
+      <div id="countdown" class="hidden">
+        <p>Not yet! Your gift opens in</p>
+        <div class="cd">
+          <div><b id="cd-d">00</b><span>days</span></div>
+          <div><b id="cd-h">00</b><span>hours</span></div>
+          <div><b id="cd-m">00</b><span>min</span></div>
+          <div><b id="cd-s">00</b><span>sec</span></div>
+        </div>
+        <p class="small">Come back on 2nd December 🎂</p>
+      </div>
+      <button id="open" class="btn big hidden" type="button" disabled>Open your gift ✨</button>
+      <p class="status">Loading memories…</p>
+      <p class="hint">🔊 Sound on for the full experience</p>
+    </div>
+  </div>
+
+  <div id="lightbox" class="hidden">
+    <img id="lb-img" alt="">
+    <button id="lb-close" class="lb-btn" type="button" aria-label="Close">✕</button>
+    <button id="lb-prev" class="lb-btn" type="button" aria-label="Previous">‹</button>
+    <button id="lb-next" class="lb-btn" type="button" aria-label="Next">›</button>
+    <div id="lb-count"></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
