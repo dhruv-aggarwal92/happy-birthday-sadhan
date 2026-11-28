@@ -8,6 +8,7 @@ import { hero } from './hero.js';
 import { chaos, vault } from './locked.js';
 import { initLightbox, openLightbox } from './photos.js';
 import { confetti, flash, clamp, shared } from './fx.js';
+import { sha256Hex } from './crypto.js';
 
 const FONT_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json';
 // Opening-scene fonts (free Google fonts): chrome name + neon script sign
@@ -234,15 +235,27 @@ musicBtn.onclick = () => {
 const syncMusic = () => musicBtn.classList.toggle('off', !audio || audio.paused);
 
 /* ---------- intro / countdown ---------- */
+// Owner's kill switch for the countdown: tap the 🎁 five times, tap the bottom-right corner,
+// or press Ctrl+Shift+U, then enter the PIN. Only its SHA-256 hash is stored here.
+const OWNER_PIN_HASH = 'cae13c995f0f70011fb4daf6c5995e047ba5b45f5ebc592a15bc99d2b9798350';
+const OWNER_KEY = 'bday-owner';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* blocked */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* blocked */ } },
+};
+if (new URLSearchParams(location.search).has('lock')) store.del(OWNER_KEY); // ?lock = see what Sadhan sees
+
 function intro(ready) {
   $('#intro h1').textContent = CONFIG.name;
   const target = new Date(CONFIG.birthday).getTime();
   const openBtn = $('#open');
+  let bypass = preview || store.get(OWNER_KEY) === OWNER_PIN_HASH;
   const cd = $('#countdown');
   const pad = (v) => String(v).padStart(2, '0');
   const tick = () => {
     const left = target - Date.now();
-    if (preview || left <= 0) {
+    if (bypass || left <= 0) {
       cd.classList.add('hidden');
       openBtn.classList.remove('hidden');
       return true;
@@ -258,6 +271,46 @@ function intro(ready) {
   if (!tick()) {
     const iv = setInterval(() => tick() && clearInterval(iv), 1000);
   }
+
+  // --- secret PIN box ---
+  const pinForm = $('#pin');
+  const pinInput = pinForm.querySelector('input');
+  const showPin = () => {
+    if (bypass || !$('#open').classList.contains('hidden')) return;
+    pinForm.classList.remove('hidden');
+    pinInput.focus();
+  };
+  let taps = [];
+  $('#intro .gift').addEventListener('click', () => {
+    const now = Date.now();
+    taps = taps.filter((t) => now - t < 3000).concat(now);
+    if (taps.length >= 5) {
+      taps = [];
+      showPin();
+    }
+  });
+  $('#secret').addEventListener('click', showPin);
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'u') {
+      e.preventDefault();
+      showPin();
+    }
+  });
+  pinForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ok = (await sha256Hex(pinInput.value.trim())) === OWNER_PIN_HASH;
+    pinInput.value = '';
+    if (!ok) {
+      pinForm.classList.remove('shake');
+      void pinForm.offsetWidth;
+      pinForm.classList.add('shake');
+      return;
+    }
+    bypass = true;
+    store.set(OWNER_KEY, OWNER_PIN_HASH); // remember this device
+    pinForm.classList.add('hidden');
+    tick();
+  });
   ready.then(() => {
     $('#intro .status').textContent = '';
     openBtn.disabled = false;

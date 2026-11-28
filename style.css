@@ -73,6 +73,14 @@ button { font: inherit; cursor: pointer; }
 .cd b { display: block; font-size: 1.8rem; font-weight: 700; }
 .cd span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .small { font-size: 0.85rem; }
+#pin { display: flex; gap: 8px; justify-content: center; margin: 14px auto 0; max-width: 240px; }
+#pin input {
+  flex: 1; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.08); color: var(--text); font: inherit; font-size: 16px; text-align: center; outline: none;
+}
+#pin .btn { padding: 10px 16px; }
+#secret { position: absolute; right: 0; bottom: 0; width: 56px; height: 56px; border: 0; background: none; opacity: 0; }
+.gift { cursor: default; user-select: none; -webkit-tap-highlight-color: transparent; }
 .status { margin-top: 18px; color: var(--muted); font-size: 0.9rem; min-height: 1.2em; }
 .hint { margin-top: 6px; color: var(--muted); font-size: 0.8rem; opacity: 0.7; }
 
