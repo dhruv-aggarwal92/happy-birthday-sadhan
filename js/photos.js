@@ -163,13 +163,22 @@ function go(d) {
 
 async function show(mode) {
   const e = list[idx];
-  const img = $('#lb-img');
+  // A fresh <img> every time: reusing one keeps showing the previous photo until the new one loads.
+  const img = $('#lb-img').cloneNode(false);
+  img.removeAttribute('src');
   const { w, h } = fitRect(e);
   img.style.width = `${w}px`;
   img.style.height = `${h}px`;
-  img.src = e.thumb;
+  img.src = e.thumb; // already in the browser cache from the 3D scene
+  img.style.opacity = '0';
+  $('#lb-img').replaceWith(img);
   $('#lb-count').textContent = `${idx + 1} / ${list.length}`;
-  const r = mode === 'open' && origin ? origin() : null;
+  const r = mode === 'open' && origin ? origin() : null; // measure before awaiting: the 3D photo keeps moving
+  try {
+    await img.decode();
+  } catch { /* show anyway */ }
+  if (list[idx] !== e) return; // user already moved on
+  img.style.opacity = '';
   if (validRect(r)) {
     // fly out of the 3D scene
     img.animate(
@@ -187,6 +196,14 @@ async function show(mode) {
   } else {
     img.animate([{ transform: 'scale(0.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' });
   }
+  // load + decode the sharp version off-screen, then swap it in without a flash
   const url = await e.full();
-  if (list[idx] === e) img.src = url;
+  const big = new Image();
+  big.src = url;
+  try {
+    await big.decode();
+  } catch {
+    return;
+  }
+  if (list[idx] === e && img.isConnected) img.src = url;
 }
