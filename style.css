@@ -186,6 +186,14 @@ main { position: relative; z-index: 2; }
 /* ---------- finale ---------- */
 .finale-ui, .finale-end { position: absolute; left: 16px; right: 16px; bottom: 9vh; text-align: center; }
 .finale-ui .wish { font-family: 'Playfair Display', serif; font-style: italic; font-size: clamp(1.4rem, 4vw, 2rem); margin-bottom: 16px; text-shadow: 0 2px 20px #000; }
+.ch-helix { touch-action: pan-y; cursor: grab; } /* horizontal swipes spin the DNA, vertical ones scroll */
+.ch-helix:active { cursor: grabbing; }
+.finale-ui { width: fit-content; margin: 0 auto; padding: 14px 22px; border-radius: 22px; background: rgba(10, 6, 24, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.mic { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mic-say { font-weight: 600; font-size: 1.1rem; text-shadow: 0 2px 14px #000; animation: bob 1.6s ease-in-out infinite; }
+.meter { width: min(260px, 70vw); height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--gold), var(--pink)); transition: width 0.08s linear; }
+.tap-blow { border: 0; background: none; color: var(--muted); font-size: 0.85rem; text-decoration: underline; }
 .finale-end { top: 10vh; bottom: auto; animation: pop 0.8s ease; }
 .finale-end h2 { font-family: 'Playfair Display', serif; font-size: clamp(2.4rem, 9vw, 5.2rem); line-height: 1.1; }
 .grad { background: linear-gradient(120deg, var(--pink), var(--gold), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }

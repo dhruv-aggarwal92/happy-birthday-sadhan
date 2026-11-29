@@ -530,8 +530,38 @@ export function helix(ctx, el, cfg, entries, lock) {
 
   const top = yOf(L - 1);
   const ease = (x) => 1 - Math.pow(1 - x, 3);
+
+  // grab and spin the DNA (mouse drag or horizontal swipe), with a little momentum
+  let spin = 0;
+  let spinVel = 0;
+  let drag = null;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || e.target.closest('.card, button, input, form')) return;
+    drag = { x: e.clientX, moved: 0 };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    drag.x = e.clientX;
+    drag.moved += Math.abs(dx);
+    spinVel = dx * 0.01;
+    spin += spinVel;
+  });
+  const endDrag = () => {
+    if (drag && drag.moved > 6) {
+      ctx.suppressClick = true; // a drag is not a tap on a photo
+      setTimeout(() => { ctx.suppressClick = false; }, 60);
+    }
+    drag = null;
+  };
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
   ch.update = (p, t) => {
-    dna.rotation.y = t * 0.12;
+    if (!drag) {
+      spin += spinVel;
+      spinVel *= 0.94;
+    }
+    dna.rotation.y = t * 0.12 + spin;
     swirl.rotation.y = -t * 0.2;
     for (const a of atoms) a.glow.material.opacity = 0.35 + 0.3 * Math.sin(t * 3 + a.ph);
     if (arrive >= 0) {
@@ -879,7 +909,13 @@ export function finale(ctx, el) {
   // UI
   const ui = document.createElement('div');
   ui.className = 'finale-ui';
-  ui.innerHTML = `<p class="wish">Make a wish, ${ctx.config.name}… 🌟</p><button class="btn blow">Blow the candles 🌬️</button>`;
+  ui.innerHTML = `<p class="wish">Make a wish, ${ctx.config.name}… 🌟</p>
+    <button class="btn blow">Blow the candles 🌬️</button>
+    <div class="mic hidden">
+      <p class="mic-say">🎤 Now blow into your mic!</p>
+      <div class="meter"><i></i></div>
+      <button class="tap-blow" type="button">or tap here to blow</button>
+    </div>`;
   const end = document.createElement('div');
   end.className = 'finale-end hidden';
   end.innerHTML = `<h2><span class="grad">Happy Birthday, ${ctx.config.name}!</span> 🎉</h2><p>Here’s to a hundred more memories. — ${ctx.config.from}</p><button class="btn replay">Watch again ↺</button>`;
@@ -889,9 +925,74 @@ export function finale(ctx, el) {
   let next = 0;
   const bursts = [];
   const smoke = [];
-  ui.querySelector('.blow').onclick = () => {
+  // --- blow detection through the microphone ---
+  let wind = 0; // 0..1, how hard he's blowing right now (flames react to it)
+  let mic = null;
+  const stopMic = () => {
+    if (!mic) return;
+    mic.stream.getTracks().forEach((tr) => tr.stop());
+    mic.ac.close().catch(() => {});
+    mic = null;
+    wind = 0;
+    ctx.duck?.(false);
+  };
+  async function listen() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      // noise suppression would filter out the blowing sound itself; echo cancellation keeps the music out
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+    });
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser();
+    an.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(an);
+    mic = { stream, ac };
+    ctx.duck?.(true);
+    const buf = new Float32Array(an.fftSize);
+    const freq = new Uint8Array(an.frequencyBinCount);
+    const meter = ui.querySelector('.meter i');
+    const t0 = performance.now();
+    let ambient = 0.02;
+    let strong = 0;
+    let last = t0;
+    const loop = (now) => {
+      if (!mic || blown >= 0) return;
+      an.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += v * v;
+      const rms = Math.sqrt(sum / buf.length);
+      an.getByteFrequencyData(freq);
+      let low = 0;
+      for (let i = 1; i < 24; i++) low += freq[i]; // blowing = loud rumble in the low frequencies
+      low /= 23 * 255;
+      if (now - t0 < 700) ambient = Math.max(ambient, rms); // learn how noisy the room is first
+      const level = clamp((rms - ambient * 1.5) / 0.25, 0, 1) * 0.6 + clamp((low - 0.35) / 0.4, 0, 1) * 0.4;
+      wind = wind * 0.7 + level * 0.3;
+      meter.style.width = `${Math.round(wind * 100)}%`;
+      const dt = now - last;
+      last = now;
+      strong = level > 0.55 && now - t0 > 700 ? strong + dt : Math.max(0, strong - dt * 2);
+      if (strong > 260) blow(); // a real puff, not a click or a word
+      else requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  ui.querySelector('.blow').onclick = async () => {
+    if (blown >= 0 || mic) return;
+    ui.querySelector('.blow').classList.add('hidden');
+    ui.querySelector('.mic').classList.remove('hidden');
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('no mic');
+      await listen();
+    } catch {
+      blow(); // no microphone or permission refused: just blow them out
+    }
+  };
+  ui.querySelector('.tap-blow').onclick = () => blow();
+
+  function blow() {
     if (blown >= 0) return;
     blown = ctx.time;
+    stopMic();
     ui.classList.add('hidden');
     for (const f of flames) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), color: 0x9a9aa8, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -904,7 +1005,7 @@ export function finale(ctx, el) {
       end.classList.remove('hidden');
       confetti(260, { y: 0.3, spread: 1.3 });
     }, 900);
-  };
+  }
   end.querySelector('.replay').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 
   function burst() {
@@ -943,11 +1044,14 @@ export function finale(ctx, el) {
     const a = t * 0.15;
     const dist = portrait ? 14 : 8.2;
     ctx.camera.position.set(Math.sin(a) * dist, 4.6 + ctx.ptr.y * 0.5, Math.cos(a) * dist);
-    ctx.camera.lookAt(0, portrait ? 2.4 : 2.2, 0);
+    ctx.camera.lookAt(0, portrait ? 1.2 : 0.9, 0); // aim low so the cake sits above the wish text
 
     const out = blown < 0 ? 1 : clamp(1 - (t - blown) / 0.5, 0, 1);
     for (const f of flames) {
-      const fl = 1 + Math.sin(t * 22 + f.ph) * 0.08 + Math.sin(t * 13 + f.ph) * 0.05;
+      const gust = wind * (0.6 + 0.4 * Math.sin(t * 40 + f.ph)); // breath makes the flames bend and shrink
+      const fl = (1 + Math.sin(t * 22 + f.ph) * (0.08 + gust * 0.3) + Math.sin(t * 13 + f.ph) * 0.05) * (1 - gust * 0.45);
+      f.outer.material.rotation = -gust * 0.9;
+      f.inner.material.rotation = -gust * 0.9;
       f.outer.scale.set(0.38 * out, 0.62 * fl * out, 1);
       f.inner.scale.set(0.16 * out, 0.3 * fl * out, 1);
       f.outer.visible = f.inner.visible = out > 0.01;

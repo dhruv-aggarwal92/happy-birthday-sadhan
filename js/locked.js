@@ -388,6 +388,9 @@ export function vault(ctx, el, cfg, key, lock) {
     } else {
       opening = ctx.time;
       rings.forEach((rg) => { rg.idx = Math.round(rg.idx); });
+      // jump to the start of the section so the walk begins at the first photo
+      // (the vault is pinned on screen, so this jump is invisible)
+      scrollTo({ top: el.offsetTop, behavior: 'instant' });
     }
   }
   function buildLanterns() {

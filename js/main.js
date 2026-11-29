@@ -181,6 +181,7 @@ function screenRect(mesh) {
 const ray = new THREE.Raycaster();
 addEventListener('click', (e) => {
   if (e.target.closest('button, input, a, form, .card, #lightbox, #intro, .letter, .finale-end')) return;
+  if (ctx.suppressClick) return; // the pointer was dragging (e.g. spinning the DNA)
   const ch = chapters[active];
   const meshes = ch?.pickables();
   if (!meshes?.length) return;
@@ -215,6 +216,10 @@ function setupMusic(tracks) {
   });
   musicBtn.classList.remove('hidden');
 }
+// quieter music while the microphone listens for the candle blow
+ctx.duck = (on) => {
+  if (audio) audio.volume = on ? VOLUME * 0.15 : VOLUME;
+};
 function startMusic() {
   if (!audio) return;
   audio.volume = 0;
